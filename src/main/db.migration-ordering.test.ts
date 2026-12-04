@@ -23,7 +23,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const DB_SOURCE = readFileSync(join(__dirname, 'db.ts'), 'utf8')
+const DB_SOURCE = readFileSync(join(__dirname, 'db.ts'), 'utf8').replace(/\r\n/g, '\n')
 
 describe('db.ts schema migration ordering (regression: no such column: url)', () => {
   // Helper: extract the contents of the FIRST `db.exec(\`...\`)` block in

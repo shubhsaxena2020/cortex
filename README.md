@@ -267,6 +267,8 @@ Base URL: `http://127.0.0.1:<port>` (port from `%APPDATA%/cortex/extension-confi
 
 ## Architecture
 
+*See also: [Cortex Architecture](docs/ARCHITECTURE.md) and [Tech Stack / TRD](docs/TECH_STACK.md) for detailed requirements and component breakdown.*
+
 ```
 ┌───────────────────────────────────────────────────────────────┐
 │  Chrome extension (Manifest V3)                               │
