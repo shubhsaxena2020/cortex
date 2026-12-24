@@ -1,10 +1,10 @@
 # Cortex
 
-[![tests](https://img.shields.io/badge/tests-465%20passing-brightgreen)](#testing)
+[![tests](https://img.shields.io/badge/tests-466%20passing-brightgreen)](#testing)
 [![release](https://img.shields.io/badge/release-v0.5.0-blue)](https://github.com/shubhsaxena2020/cortex/releases/tag/v0.5.0)
 [![license](https://img.shields.io/badge/license-MIT-blue)](#)
 
-A privacy-first, local-first second brain. Captures AI conversations from Claude / ChatGPT / Gemini via a Chrome extension, extracts atomic learnings via local Ollama, surfaces them as a daily digest, makes the whole thing queryable from your terminal (`cortex`) and from Claude itself (MCP server). No cloud, no telemetry, no account.
+A privacy-first, local-first second brain. Captures AI conversations from Claude / ChatGPT / Gemini via a Chrome extension, extracts atomic learnings via local Ollama, surfaces them as a daily digest, makes the whole thing queryable from your terminal (`cortex`) and from Claude itself (MCP server). No cloud, no account; telemetry is off by default and, if you turn it on, stays on your machine.
 
 ## Status — v0.5.0 (2026-06-13)
 
@@ -12,9 +12,9 @@ A privacy-first, local-first second brain. Captures AI conversations from Claude
 
 What's in it now (cumulative through v0.5):
 
-- **Capture** — Chrome extension catches Claude.ai + ChatGPT conversations; canonical-URL dedup so the same chat captured twice updates one memory instead of forking the graph.
-- **Search** — FTS5 keyword + sqlite-vec semantic (Ollama `all-minilm`, 384d). Sub-100ms p95 on 10k memories; degrades silently to keyword when Ollama is down.
-- **Graph** — D3 force layout off the main thread in a Web Worker; 125k+ nodes settled at **133 FPS** (7.5 ms/frame) on the far-zoom view. Cluster discs, bundled edges, density-override LOD, flat-fill fast path.
+- **Capture** — Chrome extension catches Claude.ai, ChatGPT and Gemini conversations; canonical-URL dedup so the same chat captured twice updates one memory instead of forking the graph.
+- **Search** — FTS5 keyword + sqlite-vec semantic (Ollama `all-minilm`, 384d); degrades silently to keyword when Ollama is down. An earlier keyword-only measurement (2026-06-05, 10,000 synthetic memories, no embeddings) recorded 86.6 ms p95. A re-run on 2026-12-25 on a heavily loaded laptop gave 265–379 ms p95 over three runs. Semantic latency has not been measured.
+- **Graph** — Sigma.js (WebGL) rendering with a short ForceAtlas2 layout pass in a Web Worker; node size follows connection count, edge colour follows signal type, with hover, drag and focus. This replaced the v0.5.0 Canvas2D + D3 renderer; the frame rates in [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) were measured on the old one.
 - **Wiki links + backlinks** — `[[Title]]` syntax persists as graph edges; "Linked mentions" panel on every memory.
 - **Auto-tagging** — deterministic title-weighted heuristic tagger (offline, no Ollama needed) with lock semantics so user edits aren't clobbered on re-capture.
 - **Summarization** — Ollama (`llama3.2:3b`) generates one-line + paragraph summaries per memory, cached by content hash. MCP search responses return summaries by default to fit LLM contexts.
@@ -68,7 +68,7 @@ There are three surfaces, deliberately. Pick whichever fits the moment:
 
 | | Required | Recommended | Notes |
 |---|---|---|---|
-| **Node.js** | ≥ 20.x | 22.x | Comes with npm. |
+| **Node.js** | ≥ 20.19 | 22.x | Comes with npm. |
 | **Ollama** | optional | install for semantic search | Enables vector embeddings. Without it, search degrades to keyword/LIKE matching. |
 | **Chrome / Chromium** | optional | for the extension | Manifest V3. Edge & Brave work too. |
 | **OS** | Windows / macOS / Linux | | Currently tested on Windows 11. |
@@ -83,17 +83,18 @@ ollama pull all-minilm     # ~22 MB, 384-dim embedding model
 
 ## Quick start
 
-### Install the prebuilt app (Windows)
+### Prebuilt downloads
 
-1. Grab the latest `Cortex Setup <version>.exe` from the [Releases](https://github.com/shubhsaxena2020/cortex/releases) page.
-2. Run the installer. **On first launch Windows will show "Windows protected your PC" (SmartScreen)** because the installer is unsigned (code-signing is deferred — see v0.4 thinking doc). Click **More info → Run anyway**.
-3. The app opens. Pick a folder to use as your vault when prompted.
-4. (Optional but recommended) Install [Ollama](https://ollama.com/download) and pull two models:
-   ```bash
-   ollama pull all-minilm    # 384d embeddings — semantic search
-   ollama pull llama3.2:3b   # summaries + atomic learning extraction
-   ```
-   Without Ollama, search degrades to keyword, summaries don't generate, and learning extraction is a no-op. Everything else still works.
+The [v0.3.0–v0.5.0 releases](https://github.com/shubhsaxena2020/cortex/releases) have no installer attached. The only downloads are older builds (a v0.1.0-beta installer and a v0.2.0 portable zip), so build the current version from source.
+
+For semantic search, summaries and learning extraction, install [Ollama](https://ollama.com/download) and pull two models:
+
+```bash
+ollama pull all-minilm    # 384d embeddings — semantic search
+ollama pull llama3.2:3b   # summaries + atomic learning extraction
+```
+
+Without Ollama, search degrades to keyword, summaries don't generate, and learning extraction is a no-op. Everything else still works.
 
 ### Build from source
 
@@ -104,7 +105,7 @@ npm install
 npm run dev
 ```
 
-The app opens. Create your first memory with **Ctrl+N**.
+The app opens. Create your first memory with the **New memory** (+) button.
 
 ---
 
@@ -139,7 +140,7 @@ The MCP server (`mcp/server.mjs`) exposes 11 tools that let Claude reach into yo
 
 ### Claude Code (project-scoped)
 
-The repo ships an `.mcp.json` that registers `cortex` automatically. From any Claude Code session in the repo:
+The repo ships an `.mcp.json` that registers `cortex`, but its paths are absolute: change `command` and `args` to your clone's location first. Then, from a Claude Code session in the repo:
 
 ```text
 Use the cortex_search tool to find what I've captured about X.
@@ -186,10 +187,11 @@ This runs `electron-vite dev` — hot reload for the renderer (React), full rest
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+N` | New memory |
 | `Ctrl+1` | Notes view |
 | `Ctrl+2` | Graph view |
 | `Ctrl+3` / `Ctrl+K` | Search |
+| `Ctrl+4` | Digest |
+| `Ctrl+5` | Journal |
 | `Ctrl+,` | Settings |
 | `Ctrl+S` | Force-save (auto-saves on idle anyway) |
 
@@ -198,7 +200,8 @@ This runs `electron-vite dev` — hot reload for the renderer (React), full rest
 ## Building & packaging
 
 ```bash
-npm run build              # type-check + bundle main, preload, renderer
+npm run typecheck          # tsc over both tsconfigs
+npm run build              # bundle main, preload, renderer (does not type-check)
 npm run release            # build + electron-builder package
 ```
 
@@ -249,19 +252,21 @@ Base URL: `http://127.0.0.1:<port>` (port from `%APPDATA%/cortex/extension-confi
 |---|---|---|---|
 | `GET` | `/health` | none | Liveness probe. Returns `{ok, app, version, apiVersion}`. |
 | `GET` | `/pair` | none | Single-use within an explicitly-armed 60s window. Returns `{token}`. |
-| `GET` | `/api/search?q=&source=&tags=` | Bearer | LIKE-search memories. `tags` is comma-separated; all must match. |
+| `GET` | `/api/search?q=&source=&tags=` | Bearer | FTS5 phrase search (LIKE fallback for empty or symbol-only queries), at most 50 results. `tags` is comma-separated; all must match. |
 | `GET` | `/api/recent?limit=10` | Bearer | Most recently updated, capped at 50. |
 | `GET` | `/api/related?context=<text>` | Bearer | Semantic KNN if Ollama + sqlite-vec are available; keyword fallback otherwise. Returns `{results, keywords}`. |
-| `POST` | `/api/memories` | Bearer | Body: `{title, content, source, tags}`. Fires async embedding write. Returns `201 {memory}`. |
+| `POST` | `/api/memories` | Bearer | Body: `{title, content, source, tags, url?}`. Fires async embedding write. Returns `{memory, action}`: `201` when created, `200` when an existing memory with the same URL was updated. |
 | `DELETE` | `/api/memories/:id` | Bearer | Removes the memory + its vector + fts entry. `204` on success, `404 NOT_FOUND` if no such id. |
 | `GET` | `/api/admin/embed-status?ids=a,b` | Bearer | Returns `{vectorSearchEnabled, totalEmbedded, embedded, missing}` for the given ids (or globally if no ids). |
+| `GET` | `/api/vault/check-url?url=` | Bearer | Whether a vault file already has this URL in its frontmatter. |
+| `POST` | `/api/vault/save` | Bearer | Body: `{filename, content, source}`. Writes a file into the vault. |
 
 **Auth rules:**
 - `Authorization: Bearer <64-char hex token>` on every `/api/*` route. Constant-time comparison.
 - If `Origin` is present, it must start with `chrome-extension://`. If absent (Chrome quirk for extension popup fetches to `host_permissions` URLs), the request is allowed if the token is valid.
 - Body size limit: 10 MB.
 
-**Error envelope:** `{error: string, code: 'MISSING_TOKEN' | 'INVALID_TOKEN' | 'INVALID_ORIGIN' | 'NOT_FOUND' | 'PAIRING_NOT_ARMED'}` with appropriate HTTP status.
+**Error envelope:** `{error: string, code: 'MISSING_TOKEN' | 'INVALID_TOKEN' | 'INVALID_ORIGIN' | 'NOT_FOUND' | 'PAIRING_NOT_ARMED' | 'URL_REQUIRED' | 'FILENAME_REQUIRED' | 'VAULT_NOT_CONFIGURED' | 'VAULT_WRITE_FAILED'}` with appropriate HTTP status.
 
 ---
 
@@ -296,15 +301,16 @@ Base URL: `http://127.0.0.1:<port>` (port from `%APPDATA%/cortex/extension-confi
 │                       │ contextBridge (preload)              │
 │                       ▼                                       │
 │  ┌─────────────────────────────────────────────────────────┐ │
-│  │ Preload (sandbox bridge)                                │ │
-│  │ Exposes window.electron.{memories,relationships,         │ │
-│  │   extension,events} to the renderer                     │ │
+│  │ Preload (context bridge)                                │ │
+│  │ Exposes the typed window.electron API (ElectronAPI in   │ │
+│  │   src/types) to the renderer                            │ │
 │  └────────────────────┬────────────────────────────────────┘ │
 │                       │ contextIsolation: true               │
 │                       ▼                                       │
 │  ┌─────────────────────────────────────────────────────────┐ │
 │  │ Renderer (React + Zustand)                              │ │
-│  │ Sidebar | Editor | Graph (D3) | Search | Settings       │ │
+│  │ Sidebar | Editor | Graph (Sigma.js) | Search            │ │
+│  │ Digest | Journal | Settings                             │ │
 │  └─────────────────────────────────────────────────────────┘ │
 └───────────────────────────────────────────────────────────────┘
                                   │
@@ -320,7 +326,7 @@ Base URL: `http://127.0.0.1:<port>` (port from `%APPDATA%/cortex/extension-confi
 
 1. Right-click on a page → context menu → `chrome.contextMenus.onClicked` in service worker
 2. Service worker POSTs to `http://127.0.0.1:<port>/api/memories` with bearer token
-3. Fastify route handler validates auth, calls `db.createMemory()`
+3. Fastify route handler validates auth, calls `db.upsertMemoryByUrl()`
 4. Synchronous SQLite write completes; response returns to extension
 5. **Fire-and-forget**: in parallel, `embedAndStore()` POSTs the text to Ollama, gets a 384-dim vector, writes it to `memory_vectors` (sqlite-vec virtual table)
 6. Server broadcasts `memories:changed` IPC event to all open windows
@@ -338,7 +344,7 @@ Base URL: `http://127.0.0.1:<port>` (port from `%APPDATA%/cortex/extension-confi
 ## Testing
 
 ```bash
-npm test              # vitest run — 465 tests
+npm test              # vitest run — 466 tests
 npm run test:watch    # vitest watch mode
 
 # Server / harness verification:
@@ -346,14 +352,14 @@ node scripts/run-as-node.cjs mcp/smoke.mjs        # MCP end-to-end (15/15 PASS)
 node scripts/run-as-node.cjs cli/cortex.mjs stats # CLI sanity check
 ```
 
-Test count grew from 264 (v0.2.0) → 453 (v0.5.0) → 465 (current). The pure cores (DB transformers, FTS5 phrase quoting, summary parsing, learning extraction, digest grouping, wiki-link parsing, mention-edge building, MCP protocol dispatch) are all unit-tested under plain vitest. better-sqlite3 paths are covered by live-process scripts.
+Test count grew from 264 (v0.2.0) → 453 (v0.5.0) → 466 (current). The pure cores (DB transformers, FTS5 phrase quoting, summary parsing, learning extraction, digest grouping, wiki-link parsing, mention-edge building, MCP protocol dispatch) are all unit-tested under plain vitest. better-sqlite3 paths are covered by live-process scripts.
 
 Test layout:
 
 | File | What it covers | Runtime |
 |---|---|---|
 | [`src/main/transformers.test.ts`](src/main/transformers.test.ts) | Pure functions: `toMemory`, `toRelationship`, `makeHighlight` (incl. XSS-escape) | Plain Node |
-| [`src/main/http.test.ts`](src/main/http.test.ts) | All HTTP routes via Fastify's `inject()`, with `db` + `embeddings` mocked | Plain Node |
+| [`src/main/http.test.ts`](src/main/http.test.ts) | HTTP routes (except `/api/vault/*`) via Fastify's `inject()`, with `db` + `embeddings` mocked | Plain Node |
 | [`src/main/embeddings.test.ts`](src/main/embeddings.test.ts) | Ollama client with stubbed `global.fetch` | Plain Node |
 | [`src/main/db.test.disabled.ts`](src/main/db.test.disabled.ts) | Full db.ts CRUD against `:memory:` SQLite | **Disabled** — see file header for the rebuild ritual |
 | [`scripts/integration-tests.mjs`](scripts/integration-tests.mjs) | End-to-end against the running app + real DB + real Ollama | Plain Node, **app must be running** |
@@ -382,4 +388,4 @@ For deeper diagnosis: open DevTools in the app (`Ctrl+Shift+I`), check the main 
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE) if present (or treat the repo as MIT by default).
+MIT. See [`LICENSE`](LICENSE).
