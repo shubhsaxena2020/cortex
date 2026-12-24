@@ -13,7 +13,7 @@ import type { Digest, DigestWindow } from '../../../types'
  */
 export default function DigestView(): React.ReactElement {
   const { selectMemory, setView } = useStore()
-  const [window, setWindow] = useState<DigestWindow>('day')
+  const [digestWindow, setDigestWindow] = useState<DigestWindow>('day')
   const [digest, setDigest] = useState<Digest | null>(null)
   const [loading, setLoading] = useState(false)
   const [summarizing, setSummarizing] = useState(false)
@@ -21,11 +21,11 @@ export default function DigestView(): React.ReactElement {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setDigest(await window_electron_digest(window))
+      setDigest(await window.electron.digest.get(digestWindow))
     } finally {
       setLoading(false)
     }
-  }, [window])
+  }, [digestWindow])
 
   useEffect(() => { void load() }, [load])
 
@@ -55,22 +55,22 @@ export default function DigestView(): React.ReactElement {
           <div>
             <h1 className="text-2xl font-bold text-[#E8E8E8]">Digest</h1>
             <p className="text-sm text-[#555] mt-1">
-              {window === 'day' ? "What you captured today" : "What you captured this week"}
+              {digestWindow === 'day' ? "What you captured today" : "What you captured this week"}
             </p>
           </div>
           <div className="flex items-center gap-1.5 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-0.5">
             <button
-              onClick={() => setWindow('day')}
+              onClick={() => setDigestWindow('day')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
-                window === 'day' ? 'bg-[#6B9FD4]/20 text-[#6B9FD4]' : 'text-[#555] hover:text-[#888]'
+                digestWindow === 'day' ? 'bg-[#6B9FD4]/20 text-[#6B9FD4]' : 'text-[#555] hover:text-[#888]'
               }`}
             >
               <Sun size={11} /> Day
             </button>
             <button
-              onClick={() => setWindow('week')}
+              onClick={() => setDigestWindow('week')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
-                window === 'week' ? 'bg-[#6B9FD4]/20 text-[#6B9FD4]' : 'text-[#555] hover:text-[#888]'
+                digestWindow === 'week' ? 'bg-[#6B9FD4]/20 text-[#6B9FD4]' : 'text-[#555] hover:text-[#888]'
               }`}
             >
               <Moon size={11} /> Week
@@ -153,12 +153,4 @@ export default function DigestView(): React.ReactElement {
       </div>
     </div>
   )
-}
-
-// Tiny indirection so the useEffect closure doesn't capture `window`
-// (the React state) by name — TypeScript and the eslint plugin both flag
-// that as a shadowing bug. Renaming the state variable was the alternative;
-// this keeps `window: DigestWindow` readable.
-async function window_electron_digest(w: DigestWindow): Promise<Digest> {
-  return window.electron.digest.get(w)
 }

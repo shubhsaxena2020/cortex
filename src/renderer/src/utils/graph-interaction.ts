@@ -3,7 +3,7 @@
 // that ties them to canvas events.
 
 import type { GraphNode } from './graph-builder'
-import type { Quadtree } from './quadtree'
+import type { Point2D, Quadtree } from './quadtree'
 import { nodeRadius } from './graph-renderer'
 
 export interface AdjacencyEntry {
@@ -38,7 +38,7 @@ export function buildAdjacency(
  *
  * Returns null if no node is within range.
  */
-export function getNodeAtPoint<T extends GraphNode & { x?: number; y?: number }>(
+export function getNodeAtPoint<T extends GraphNode & Point2D>(
   sx: number,
   sy: number,
   tree: Quadtree<T> | null,

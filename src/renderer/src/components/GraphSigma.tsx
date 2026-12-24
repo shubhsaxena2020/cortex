@@ -169,7 +169,6 @@ function GraphSigmaController({ graph, onNodeSelect, onNodeOpen, onTooltipChange
     const sensible = forceAtlas2.inferSettings(graph)
     const layout = new FA2Layout(graph, {
       settings: { ...sensible, scalingRatio: 8, gravity: 1, slowDown: 4 },
-      weighted: true,
     })
     fa2Ref.current = layout
     layout.start()

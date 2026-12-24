@@ -24,7 +24,7 @@ function formatRelative(isoString: string): string {
   return new Date(isoString).toLocaleDateString()
 }
 
-export default function MemoryEditor(): React.ReactElement {
+export default function MemoryEditor(): React.ReactElement | null {
   const { getSelectedMemory, updateMemory, deleteMemory, selectMemory, selectionKey, memories } = useStore()
   const memory = getSelectedMemory()
 
