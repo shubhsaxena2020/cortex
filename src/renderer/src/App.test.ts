@@ -65,4 +65,13 @@ describe('App keyboard shortcuts', () => {
     await press({ key: 'n', ctrlKey: true, repeat: true })
     expect(store.createMemory).not.toHaveBeenCalled()
   })
+
+  it('does nothing while a dialog is open', async () => {
+    vi.clearAllMocks()
+    const dialog = document.body.appendChild(document.createElement('div'))
+    dialog.setAttribute('role', 'dialog')
+    await press({ key: 'n', ctrlKey: true })
+    dialog.remove()
+    expect(store.createMemory).not.toHaveBeenCalled()
+  })
 })

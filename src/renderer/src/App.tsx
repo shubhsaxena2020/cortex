@@ -96,7 +96,8 @@ export default function App(): React.ReactElement {
       if (e.key === '4') { e.preventDefault(); clearSelection(); setView('digest') }
       if (e.key === '5') { e.preventDefault(); clearSelection(); setView('journal') }
       if (e.key === 'k') { e.preventDefault(); clearSelection(); setView('search') }
-      if (e.key === 'n') { e.preventDefault(); if (!e.repeat) void handleNewMemory() }
+      // Not while a dialog is open: the new memory would be created behind it.
+      if (e.key === 'n') { e.preventDefault(); if (!e.repeat && !document.querySelector('[role="dialog"]')) void handleNewMemory() }
       if (e.key === ',') { e.preventDefault(); setView('settings') }
     }
     window.addEventListener('keydown', handleKeyDown)
