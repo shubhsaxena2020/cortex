@@ -1,6 +1,6 @@
 # Cortex
 
-[![tests](https://img.shields.io/badge/tests-466%20passing-brightgreen)](#testing)
+[![tests](https://img.shields.io/badge/tests-470%20passing-brightgreen)](#testing)
 [![release](https://img.shields.io/badge/release-v0.5.0-blue)](https://github.com/shubhsaxena2020/cortex/releases/tag/v0.5.0)
 [![license](https://img.shields.io/badge/license-MIT-blue)](#)
 
@@ -344,7 +344,7 @@ Base URL: `http://127.0.0.1:<port>` (port from `%APPDATA%/cortex/extension-confi
 ## Testing
 
 ```bash
-npm test              # vitest run — 466 tests
+npm test              # vitest run — 470 tests
 npm run test:watch    # vitest watch mode
 
 # Server / harness verification:
@@ -352,7 +352,7 @@ node scripts/run-as-node.cjs mcp/smoke.mjs        # MCP end-to-end (15/15 PASS)
 node scripts/run-as-node.cjs cli/cortex.mjs stats # CLI sanity check
 ```
 
-Test count grew from 264 (v0.2.0) → 453 (v0.5.0) → 466 (current). The pure cores (DB transformers, FTS5 phrase quoting, summary parsing, learning extraction, digest grouping, wiki-link parsing, mention-edge building, MCP protocol dispatch) are all unit-tested under plain vitest. better-sqlite3 paths are covered by live-process scripts.
+Test count grew from 264 (v0.2.0) → 453 (v0.5.0) → 470 (current). The pure cores (DB transformers, FTS5 phrase quoting, summary parsing, learning extraction, digest grouping, wiki-link parsing, mention-edge building, MCP protocol dispatch) are all unit-tested under plain vitest. better-sqlite3 paths are covered by live-process scripts.
 
 Test layout:
 
