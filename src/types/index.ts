@@ -122,6 +122,9 @@ export interface Relationship {
   signal_type: string
 }
 
+/** What a caller supplies to create a memory; the main process fills in the rest. */
+export type NewMemory = Pick<Memory, 'title' | 'content' | 'source' | 'tags'>
+
 export interface SearchResult extends Memory {
   highlight?: string
 }
@@ -164,7 +167,7 @@ export interface ElectronAPI {
   memories: {
     getAll: () => Promise<Memory[]>
     get: (id: string) => Promise<Memory | null>
-    create: (memory: Omit<Memory, 'id' | 'created_at' | 'updated_at'>) => Promise<Memory>
+    create: (memory: NewMemory) => Promise<Memory>
     update: (id: string, memory: Partial<Memory>) => Promise<Memory>
     delete: (id: string) => Promise<void>
     search: (query: string, tags?: string[], source?: string, dates?: { from?: number; to?: number }) => Promise<SearchResult[]>

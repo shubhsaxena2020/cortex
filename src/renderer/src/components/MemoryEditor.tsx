@@ -24,7 +24,7 @@ function formatRelative(isoString: string): string {
   return new Date(isoString).toLocaleDateString()
 }
 
-export default function MemoryEditor(): React.ReactElement {
+export default function MemoryEditor(): React.ReactElement | null {
   const { getSelectedMemory, updateMemory, deleteMemory, selectMemory, selectionKey, memories } = useStore()
   const memory = getSelectedMemory()
 
@@ -37,6 +37,10 @@ export default function MemoryEditor(): React.ReactElement {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved')
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // True between a user's edit and the autosave that writes it. `pendingSave`
+  // is that autosave, so it can still run if the editor moves on first.
+  const dirty = useRef(false)
+  const pendingSave = useRef(async (): Promise<void> => {})
   const memoryId = memory?.id
 
   useEffect(() => {
@@ -64,14 +68,23 @@ export default function MemoryEditor(): React.ReactElement {
     if (!memoryId) return
     setSaveStatus('unsaved')
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(save, 600)
+    pendingSave.current = save
+    timer.current = setTimeout(() => { dirty.current = false; void save() }, 600)
     return () => { if (timer.current) clearTimeout(timer.current) }
   }, [title, content, source, tags, memoryId])
+
+  // Switching memory or view from the keyboard (Ctrl+N, Ctrl+1…) within those
+  // 600 ms cancels the timer above; write the edit instead of dropping it.
+  useEffect(() => () => {
+    if (!dirty.current) return
+    dirty.current = false
+    void pendingSave.current()
+  }, [memoryId])
 
   const handleTagKey = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === 'Enter' && tagInput.trim()) {
       const t = tagInput.trim().toLowerCase()
-      if (!tags.includes(t)) setTags(prev => [...prev, t])
+      if (!tags.includes(t)) { dirty.current = true; setTags(prev => [...prev, t]) }
       setTagInput('')
     }
   }
@@ -79,6 +92,7 @@ export default function MemoryEditor(): React.ReactElement {
   const handleDelete = async (): Promise<void> => {
     if (!memory) return
     if (!window.confirm(`Delete "${memory.title}"? This cannot be undone.`)) return
+    dirty.current = false
     await deleteMemory(memory.id)
     selectMemory(null)
   }
@@ -135,7 +149,7 @@ export default function MemoryEditor(): React.ReactElement {
           {/* Source */}
           <select
             value={source}
-            onChange={e => setSource(e.target.value as MemorySource)}
+            onChange={e => { dirty.current = true; setSource(e.target.value as MemorySource) }}
             className="text-xs bg-[#2d2d2d] border border-[#404040] rounded px-2 py-1 focus:outline-none focus:border-[#6366f1] cursor-pointer"
             style={{ color: srcOpt.color }}
           >
@@ -181,7 +195,7 @@ export default function MemoryEditor(): React.ReactElement {
         <input
           type="text"
           value={title}
-          onChange={e => setTitle(e.target.value)}
+          onChange={e => { dirty.current = true; setTitle(e.target.value) }}
           placeholder="Untitled memory…"
           className="w-full bg-transparent text-2xl font-bold text-[#e0e0e0] focus:outline-none placeholder-[#333] leading-tight"
         />
@@ -200,7 +214,7 @@ export default function MemoryEditor(): React.ReactElement {
         {tags.map(t => (
           <span key={t} className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-[#2d2d2d] border border-[#404040] text-[#b0b0b0]">
             {t}
-            <button onClick={() => setTags(prev => prev.filter(x => x !== t))} className="hover:text-red-400 transition-colors">
+            <button onClick={() => { dirty.current = true; setTags(prev => prev.filter(x => x !== t)) }} className="hover:text-red-400 transition-colors">
               <X size={9} />
             </button>
           </span>
@@ -225,7 +239,7 @@ export default function MemoryEditor(): React.ReactElement {
         ) : (
           <textarea
             value={content}
-            onChange={e => setContent(e.target.value)}
+            onChange={e => { dirty.current = true; setContent(e.target.value) }}
             placeholder={'Write in markdown…\n\n# Heading\n**bold**, *italic*, `code`\n\n- list item'}
             className="w-full h-full bg-transparent text-sm text-[#d0d0d0] focus:outline-none resize-none leading-relaxed placeholder-[#333] font-mono select-text"
             spellCheck

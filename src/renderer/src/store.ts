@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Memory, Relationship, ViewType, SearchResult, VaultFile, VaultConfig, MentionEdge } from '../../types'
+import type { Memory, Relationship, ViewType, SearchResult, VaultFile, VaultConfig, MentionEdge, NewMemory } from '../../types'
 
 interface CortexState {
   memories: Memory[]
@@ -32,7 +32,7 @@ interface CortexState {
   selectMemory: (id: string | null) => void
   clearSelection: () => void
   setView: (view: ViewType) => void
-  createMemory: (data: Omit<Memory, 'id' | 'created_at' | 'updated_at'>) => Promise<Memory>
+  createMemory: (data: NewMemory) => Promise<Memory>
   updateMemory: (id: string, data: Partial<Memory>) => Promise<void>
   deleteMemory: (id: string) => Promise<void>
   searchMemories: (query: string, tags?: string[], source?: string, dates?: { from?: number; to?: number }) => Promise<void>

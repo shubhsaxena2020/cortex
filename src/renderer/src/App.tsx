@@ -80,6 +80,12 @@ export default function App(): React.ReactElement {
     return () => { unsubMemories(); unsubVault(); unsubProgress(); unsubEmbed(); clearInterval(statusTimer) }
   }, [])
 
+  const handleNewMemory = useCallback(async () => {
+    const m = await createMemory({ title: 'New Memory', content: '', source: 'manual', tags: [] })
+    selectMemory(m.id)
+    if (currentView !== 'editor') setView('editor')
+  }, [createMemory, selectMemory, currentView, setView])
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       const mod = e.ctrlKey || e.metaKey
@@ -90,17 +96,13 @@ export default function App(): React.ReactElement {
       if (e.key === '4') { e.preventDefault(); clearSelection(); setView('digest') }
       if (e.key === '5') { e.preventDefault(); clearSelection(); setView('journal') }
       if (e.key === 'k') { e.preventDefault(); clearSelection(); setView('search') }
+      // Not while a dialog is open: the new memory would be created behind it.
+      if (e.key === 'n') { e.preventDefault(); if (!e.repeat && !document.querySelector('[role="dialog"]')) void handleNewMemory() }
       if (e.key === ',') { e.preventDefault(); setView('settings') }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [setView, clearSelection])
-
-  const handleNewMemory = useCallback(async () => {
-    const m = await createMemory({ title: 'New Memory', content: '', source: 'manual', tags: [] })
-    selectMemory(m.id)
-    if (currentView !== 'editor') setView('editor')
-  }, [createMemory, selectMemory, currentView, setView])
+  }, [setView, clearSelection, handleNewMemory])
 
   return (
     <ErrorBoundary>

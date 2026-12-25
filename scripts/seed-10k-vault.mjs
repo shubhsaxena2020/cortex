@@ -77,7 +77,7 @@ if (DO_CLEAR) {
     console.log(`[seed] DRY-RUN would delete ${beforeMem} memories + ${beforeVec} vectors`)
   } else {
     const tx = db.transaction(() => {
-      db.prepare("DELETE FROM fts_memories WHERE memory_id LIKE 'seed-%'").run()
+      db.prepare("DELETE FROM memories_fts WHERE memory_id LIKE 'seed-%'").run()
       if (vecEnabled) db.prepare("DELETE FROM memory_vectors WHERE memory_id LIKE 'seed-%'").run()
       db.prepare("DELETE FROM memory_relationships WHERE sourceId LIKE 'seed-%' OR targetId LIKE 'seed-%'").run()
       db.prepare("DELETE FROM memories WHERE id LIKE 'seed-%'").run()
@@ -160,7 +160,7 @@ const insertMem = db.prepare(
   'INSERT OR IGNORE INTO memories (id, title, content, timestamp, updatedAt, source, tags, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
 )
 const insertFts = db.prepare(
-  'INSERT OR IGNORE INTO fts_memories (memory_id, title, content) VALUES (?, ?, ?)'
+  'INSERT INTO memories_fts (memory_id, title, content) VALUES (?, ?, ?)'
 )
 
 const before = db.prepare('SELECT COUNT(*) AS n FROM memories').get().n
@@ -173,8 +173,7 @@ const tx = db.transaction((rows) => {
   const now = Date.now()
   for (const m of rows) {
     const r = insertMem.run(m.id, m.title, m.content, now, now, m.source, JSON.stringify(m.tags), m.url)
-    insertFts.run(m.id, m.title, m.content)
-    if (r.changes > 0) inserted++; else skipped++
+    if (r.changes > 0) { insertFts.run(m.id, m.title, m.content); inserted++ } else skipped++
   }
 })
 
