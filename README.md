@@ -105,7 +105,7 @@ npm install
 npm run dev
 ```
 
-The app opens. Create your first memory with the **New memory** (+) button.
+The app opens. Create your first memory with **Ctrl+N** or the **New** button.
 
 ---
 
@@ -187,6 +187,7 @@ This runs `electron-vite dev` — hot reload for the renderer (React), full rest
 
 | Shortcut | Action |
 |---|---|
+| `Ctrl+N` | New memory |
 | `Ctrl+1` | Notes view |
 | `Ctrl+2` | Graph view |
 | `Ctrl+3` / `Ctrl+K` | Search |
